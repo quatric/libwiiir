@@ -1,7 +1,7 @@
 # libwiiir
 
 Send infrared remote codes (TV, AV receiver, set-top box...) from the Wii's
-sensor bar, built on libogc.
+sensor bar, built on libogc2.
 
 Based on [WiiIR](https://github.com/dakotath/WiiIR) by Dakota Thorpe, used with
 permission. See `NOTICE`.
@@ -22,7 +22,7 @@ from the GamePad.
 
 ## Build
 
-Requires devkitPro with devkitPPC and libogc.
+Requires devkitPro with devkitPPC and libogc2.
 
 ```sh
 export DEVKITPRO=/opt/devkitpro DEVKITPPC=/opt/devkitpro/devkitPPC
