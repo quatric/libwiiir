@@ -1,4 +1,4 @@
-ifneq ($(MAKECMDGOALS),test)
+ifeq ($(filter test irdb,$(MAKECMDGOALS)),)
 ifeq ($(strip $(DEVKITPPC)),)
 $(error "Please set DEVKITPPC in your environment. export DEVKITPPC=<path to>devkitPPC")
 endif
@@ -35,11 +35,19 @@ install: $(LIB)
 clean:
 	rm -rf build lib
 
-# host test of the encoders and the .ir reader (no devkitPro needed)
+# host test of the encoders, the .ir reader and irdb.xml (no devkitPro needed)
 test:
 	@mkdir -p build
 	cc -Wall -Wextra -fsanitize=address,undefined -Iinclude -Isource tests/ir_test.c \
-	   source/ir_encode.c source/ir_file.c -o build/ir_test
+	   source/ir_encode.c source/ir_file.c source/ir_db.c -o build/ir_test
 	build/ir_test
 
-.PHONY: all install clean test
+# irdb.xml from a Flipper-IRDB checkout: make irdb IRDB=path/to/Flipper-IRDB
+IRDB ?= Flipper-IRDB
+irdb:
+	@mkdir -p build
+	cc -O2 -Wall -Wextra -Iinclude -Isource tools/irdb_xml.c source/ir_encode.c source/ir_file.c -o build/irdb_xml
+	build/irdb_xml "$(IRDB)" irdb.xml "$$(git -C "$(IRDB)" log -1 --format='commit %h, %cs' 2>/dev/null)"
+	build/irdb_xml --converted "$(IRDB)" irdb_converted.xml "$$(git -C "$(IRDB)" log -1 --format='commit %h, %cs, _Converted_' 2>/dev/null)"
+
+.PHONY: all install clean test irdb
