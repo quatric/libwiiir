@@ -38,7 +38,7 @@ git submodule add https://github.com/quatric/libwiiir.git libwiiir
 ```
 
 then build it from your Makefile (`$(MAKE) -C libwiiir`) and add
-`-Ilibwiiir/include` to your includes, `-Llibwiiir/lib -lwiiir` ahead of `-logc`.
+`-Ilibwiiir/include` to your includes, `-Llibwiiir/lib -lwiiir` ahead of `-lz -logc`.
 
 ## Use
 
@@ -75,10 +75,22 @@ for (size_t i = 0; i < sizeof map / sizeof map[0]; i++)
         IR_Send(IR_FindSignal(&tv, map[i].signal));
 ```
 
-## The device database (irdb.xml)
+## The device database (irdb.dat)
 
-Flipper-IRDB (CC0) as XML in WiiIR's schema, so devices and buttons can be
-added by hand:
+All of [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (CC0), its
+`_Converted_` folder included, in one file: 8,901 devices, about 5.4 MB.
+
+```sh
+make irdb IRDB=path/to/Flipper-IRDB     # writes irdb.dat
+```
+
+`irdb.dat` is an index (manufacturer, category, name and button count of each
+device) followed by every device as zlib-compressed Flipper `.ir` text;
+`ir_wii.h` gives the layout. Address, command and raw timings are kept exactly
+as Flipper-IRDB has them. Reading it needs zlib (`-lz`).
+
+Remotes can also be added by hand in an XML file in WiiIR's schema, loaded next
+to `irdb.dat`:
 
 ```xml
 <Manufacturers>
@@ -94,19 +106,11 @@ added by hand:
 
 `<Data>` is `Protocol:address,command` (Flipper's values, decimal or `0x`
 hex), raw timings in microseconds with a `frequency` (and `duty`), or
-`RAW:` with Pronto hex. Address, command and raw timings are kept exactly as
-Flipper-IRDB has them.
-
-```sh
-make irdb IRDB=path/to/Flipper-IRDB
-```
-
-This writes `irdb.xml` (Flipper-IRDB's own folders: 1,957 devices, 7.5 MB) and
-`irdb_converted.xml` (its `_Converted_` folder: 6,944 more devices, 60 MB).
+`RAW:` with Pronto hex.
 
 ```c
 ir_db db = {0};
-IR_DbAdd(&db, "sd:/apps/MyApp/irdb.xml");
+IR_DbAdd(&db, "sd:/apps/MyApp/irdb.dat");
 IR_DbAdd(&db, "sd:/apps/MyApp/irdb_custom.xml");  /* your own, kept across updates */
 
 int tv = IR_DbFind(&db, "TVs", "Samsung", "Samsung_BN59-01175N");
@@ -125,7 +129,7 @@ database never has to fit in memory.
 - Interrupts are off while a frame is sent (up to ~140 ms for Sony codes,
   which repeat three times). Audio may skip during that time.
 - Not thread-safe across RC5/RC6 toggle bits; send from one thread.
-- `source/ir_encode.c`, `source/ir_file.c`, `source/ir_db.c`, `tools/irdb_xml.c` and `tests/ir_test.c` are the same
+- `source/ir_encode.c`, `source/ir_file.c`, `source/ir_db.c`, `tools/irdb_dat.c` and `tests/ir_test.c` are the same
   files as in libwiiuir; change them in both.
 
 ## License
