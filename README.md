@@ -3,8 +3,13 @@
 Send infrared remote codes (TV, AV receiver, set-top box...) from the Wii's
 sensor bar, built on libogc2.
 
-Based on [WiiIR](https://github.com/dakotath/WiiIR) by Dakota Thorpe, used with
+Based on [WiiIR](https://github.com/dakotath/WiiIR), SingIR and OptimizeIR by Dakota Thorpe, used with
 permission. See `NOTICE`.
+
+The sensor bar transmitter follows OptimizeIR's IR blaster and SingIR, also by Dakota Thorpe: the frame
+worked out first into marks of whole carrier cycles and the spaces after them, then every edge sent on an
+absolute timebase deadline with interrupts off. Built with devkitPro's devkitPPC and
+[libogc2](https://github.com/extremscorner/libogc2) (Extrems).
 
 - Loads [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) `.ir` files
   as they are: parsed codes and raw captures
