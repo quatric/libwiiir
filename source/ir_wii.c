@@ -14,7 +14,7 @@
 
 #include "ir_wii.h"
 
-#define HW_GPIOB_OUT ((vu32 *)0xCD0000C0)
+#define HW_GPIOB_OUT    ((vu32 *)0xCD0000C0)
 #define GPIO_SENSOR_BAR 0x100
 
 /* The carrier is bit-banged against the timebase (not usleep, whose scheduling jitter is longer than a 38 kHz
@@ -25,8 +25,8 @@
  * there's no rounding drift; the GPIO is read once, and the first edge is scheduled a little ahead so it's never
  * late. */
 typedef struct {
-    u32 cycles;         /* carrier cycles in the mark */
-    u32 space;          /* ticks of silence after it */
+    u32 cycles; /* carrier cycles in the mark */
+    u32 space;  /* ticks of silence after it */
 } segment;
 
 static inline __attribute__((always_inline)) u32 tb(void)
@@ -44,24 +44,21 @@ static inline __attribute__((always_inline)) void wait_until(u32 deadline)
 
 #define START_LEAD_US 20
 
-int IR_SendTimings(uint32_t frequency, float duty_cycle,
-                   const uint32_t *timings, size_t count)
+int IR_SendTimings(uint32_t frequency, float duty_cycle, const uint32_t *timings, size_t count)
 {
-    if (!timings || !count || frequency < 10000 || frequency > 500000 ||
-        duty_cycle <= 0.0f || duty_cycle >= 1.0f)
+    if (!timings || !count || frequency < 10000 || frequency > 500000 || duty_cycle <= 0.0f || duty_cycle >= 1.0f)
         return -1;
 
     /* The trailing gap is waited out with interrupts back on. */
     uint32_t tail = count % 2 == 0 ? timings[--count] : 0;
 
-    const u64 clock = TB_TIMER_CLOCK * 1000ULL;                 /* timebase ticks per second */
+    const u64 clock = TB_TIMER_CLOCK * 1000ULL; /* timebase ticks per second */
     const u32 period_q8 = (u32)((clock * 256 + frequency / 2) / frequency);
     const u32 on = (u32)((period_q8 * (double)duty_cycle) / 256.0 + 0.5);
 
     size_t nseg = (count + 1) / 2;
     segment *seg = malloc(nseg * sizeof(*seg));
-    if (!seg)
-        return -1;
+    if (!seg) return -1;
     for (size_t i = 0; i < nseg; i++) {
         seg[i].cycles = (u32)(((u64)timings[2 * i] * frequency + 500000) / 1000000);
         seg[i].space = 2 * i + 1 < count ? (u32)((u64)timings[2 * i + 1] * clock / 1000000) : 0;
@@ -82,14 +79,12 @@ int IR_SendTimings(uint32_t frequency, float duty_cycle,
             *HW_GPIOB_OUT = led_off;
         }
         t += (u32)(((u64)seg[i].cycles * period_q8) >> 8) + seg[i].space;
-        if (seg[i].space)
-            wait_until(t);
+        if (seg[i].space) wait_until(t);
     }
 
-    *HW_GPIOB_OUT = gpio;                                       /* the bar as it was, for pointing */
+    *HW_GPIOB_OUT = gpio; /* the bar as it was, for pointing */
     IRQ_Restore(level);
     free(seg);
-    if (tail)
-        usleep(tail);
+    if (tail) usleep(tail);
     return 0;
 }
